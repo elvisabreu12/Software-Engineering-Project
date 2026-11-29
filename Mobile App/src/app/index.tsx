@@ -8,8 +8,8 @@ const categories = [
   { category_id: 3, category_name: "Cyber Incident", category_desc: "Security Issues" },
 ];
 
-//const BACKEND_URL = "http://192.168.1.18:8000";
-const BACKEND_URL = "http://100.65.41.67:8000";
+const BACKEND_URL = "http://192.168.1.18:8000";
+//const BACKEND_URL = "http://100.65.41.67:8000";
 
 // Hardcoded tickets for demonstration purposes. In a real application, these would be fetched from a backend API.
 const tickets = [
@@ -167,18 +167,34 @@ export default function App() {
   }, []);
 
   // Function to send a reply to a selected ticket.
-  const sendReply = () => {
-    if (replyText.trim() === "") return;
+  const sendReply = async () => {
+    if (replyText.trim() === "") return; // Do not send empty replies.
+    try {
+      const res = await fetch(`${BACKEND_URL}/tickets/${selectedTicket.ticket_id}/comments`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ comment_desc: replyText }),
+      });
 
-    const newComment = {
-      comment_id: Date.now(),
-      user: "Andrew Greaves",
-      comment_desc: replyText,
-      date_created: "Just Now",
-    };
+      if (res.status === 401) {
+        console.error("Unauthorized access. Please log in again.");
+        logout();
+        return;
+      }
 
-    selectedTicket.comments = [...(selectedTicket.comments ?? []), newComment];
-    setReplyText("");
+      if (!res.ok) {
+        console.error("Error sending reply:", res.status);
+        return;
+      }
+
+      setReplyText(""); // Clear the reply input field.
+      loadComments(selectedTicket.ticket_id, token); // Reload comments for the ticket.
+    } catch (error) {
+      console.error("Error sending reply:", error);
+    }
   };
 
     // Function to log in by sending a request to the backend.
