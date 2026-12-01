@@ -71,14 +71,17 @@ class LoginRequest(BaseModel):
     user_email: str
     user_password: str
 
+# RegisterRequest is the shape of the data sent to the /register endpoint. It has a name, email, and password.
 class RegisterRequest(BaseModel):
     user_name: str
     user_email: str
     user_password: str
 
+# This is the shape of the data sent to the /tickets/{ticket_id}/comments endpoint. It has a single field, comment_desc, which is the text of the comment.
 class CommentCreate(BaseModel):
     comment_desc: str
 
+# This is the shape of the data sent to the /tickets/{ticket_id}/status endpoint. It has a single field, status, which is the new status of the ticket.
 class StatusUpdate(BaseModel):
     status: str
 
@@ -484,7 +487,7 @@ def get_ticket(ticket_id: int, current_user: User = Depends(get_current_user), d
         "created_by_id": t.created_by_user_id,
         "assigned_to": t.assigned_to.user_name if t.assigned_to else None,
         "assigned_to_id": t.assigned_to_user_id,
-        **sla_info(t),
+        **sla_info(t), #** puts everything from sla_info (due time, state, minutes left) into this dictionary
     }
 
 # Comments (normal, not internal)

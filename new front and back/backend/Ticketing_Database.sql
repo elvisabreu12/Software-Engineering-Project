@@ -99,14 +99,15 @@ CREATE TABLE LoginAttempts (
     REFERENCES Users(UserID)
 );
 /*Added, if needed create new data query with only this to add the skills*/
-CREATE TABLE UserSkills 
+CREATE TABLE UserSkills (
     SkillID INT AUTO_INCREMENT PRIMARY KEY,
     UserID INT NOT NULL,
     Skill VARCHAR(50) NOT NULL,
-    AccessLevel VARCHAR(20) NOT NULL,
+    Level VARCHAR(20) NOT NULL,
 
-    CONSTRAINT FK_UserSkills_User 
-    FOREIGN KEY (UserID) 
+    CONSTRAINT FK_UserSkills_User
+    FOREIGN KEY (UserID)
     REFERENCES Users(UserID)
+);
 
 INSERT INTO Roles (RoleName, AccessLevel) VALUES ('End User', 1), ('Agent', 2), ('Administrator', 3);
