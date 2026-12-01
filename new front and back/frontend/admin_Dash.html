@@ -9,6 +9,8 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
   <link rel="stylesheet" href="theme.css">
   <link rel="stylesheet" href="dash.css">
+  <link rel="stylesheet" href="dark.css">
+  <script>(function(){try{var t=localStorage.getItem("wr_theme")||"light";var d=t==="dark"||(t==="system"&&matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.setAttribute("data-theme",d?"dark":"light")}catch(e){}})()</script>
 </head>
 <!-- data-inplace tells app.js to open the ticket links from the sidebar inside this page (in an iframe) instead of leaving the dashboard -->
 <body data-inplace>
@@ -60,15 +62,15 @@
       <!-- Shown only when GET /incidents finds something -->
       <div class="incident-banner" id="incident-banner" hidden>
         <span id="incident-banner-text"></span>
-        <button type="button" id="incident-banner-btn">View incidents</button>
+        <button class="tab" data-tab="incidents">Incidents <span class="tv-badge" id="incident-count">0</span></button>
       </div>
       <!-- The numbers come from GET /tickets -->
       <!-- the 4 number cards. The JS below fills them in. -->
       <div class="cards">
-        <div class="card"><h3>Total Tickets</h3><p id="stat-total">-</p></div>
-        <div class="card"><h3>Open Tickets</h3><p id="stat-open">-</p></div>
-        <div class="card"><h3>In Progress</h3><p id="stat-progress">-</p></div>
-        <div class="card"><h3>Completed Tickets</h3><p id="stat-done">-</p></div>
+        <a class="card" href="TIcket_Q.html?view=all"><h3>Total Tickets</h3><p id="stat-total">-</p></a>
+        <a class="card" href="TIcket_Q.html?view=open"><h3>Open Tickets</h3><p id="stat-open">-</p></a>
+        <a class="card" href="TIcket_Q.html?view=progress"><h3>In Progress</h3><p id="stat-progress">-</p></a>
+        <a class="card" href="TIcket_Q.html?view=done"><h3>Completed Tickets</h3><p id="stat-done">-</p></a>
       </div>
 
       <div class="ticket-section">

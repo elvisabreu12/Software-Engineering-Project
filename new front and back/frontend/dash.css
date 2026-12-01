@@ -66,6 +66,8 @@ header {
 .card h3 { font-family: var(--font-body); font-size: 13px; font-weight: 500; color: var(--muted); margin-bottom: 8px; }
 .card p { font-family: var(--font-head); font-size: 30px; font-weight: 600; color: var(--ink); }
 .card:first-child p { color: var(--accent); }
+a.card { display: block; text-decoration: none; color: inherit; cursor: pointer; transition: border-color .15s, transform .15s; }
+a.card:hover { border-color: var(--accent); transform: translateY(-2px); }
 
 /* ---------- Sections ---------- */
 .ticket-section { background: var(--surface); padding: 26px 28px; border-radius: 12px; border: 1px solid var(--line); box-shadow: var(--shadow); width: 100%; min-width: 0; }
@@ -76,7 +78,7 @@ header {
 .search:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
 
 /* ---------- Forms ---------- */
-.ticket-grid { display: grid; grid-template-columns: minmax(0, 780px); gap: 26px; }
+.ticket-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 26px; }
 .field { margin-bottom: 16px; }
 .field label { display: block; font-size: 13px; font-weight: 600; color: var(--ink); margin-bottom: 6px; }
 .field input[type="text"], .field select, .field textarea {

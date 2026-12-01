@@ -20,13 +20,23 @@ function applyTheme() {
 function setTheme(t) { try { localStorage.setItem(THEME_KEY, t); } catch (e) {} applyTheme(); }
 (function loadTheme() {
   // dark.css only does something when <html data-theme="dark">
-  const link = document.createElement("link");
-  link.rel = "stylesheet"; link.href = "dark.css";
-  document.head.appendChild(link);
-  applyTheme();
+  if (!document.querySelector('link[href$="dark.css"]')) {
+    const link = document.createElement("link");
+    link.rel = "stylesheet"; link.href = "dark.css";
+    document.head.appendChild(link);
+  }
   // "Match my device" follows the computer if it switches between light and dark
   window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", applyTheme);
 })();
+
+// On a dashboard, if the address remembers an open Tickets view (after the #), hide the Home content right away
+// so a refresh does not flash Home before the saved view opens (initInPlaceNav opens it a moment later).
+(function hideHomeIfViewSaved() {
+  if (!document.body.hasAttribute("data-inplace")) return;
+  if (!decodeURIComponent(location.hash.slice(1)).startsWith("TIcket_Q.html")) return;
+  const c = document.querySelector(".main-container .content");
+  if (c) c.hidden = true;
+})()
 
 // ---------- The login token (saved in the browser) ----------
 const TOKEN_KEY = "wr_token";
@@ -110,6 +120,7 @@ async function initPage(minLevel = 1) {
   } catch (e) {
     // something went wrong, so show the error message on the page
     const area = document.querySelector(".content");
+    if (area) area.hidden = false;
     if (area) area.innerHTML = '<div class="msg error">' + esc(e.message) + "</div>";
     return null;
   }
@@ -264,15 +275,22 @@ function initInPlaceNav() {
   // go back to the normal dashboard: hide the iframe and show the dashboard content again
   function showHome() {
     frame.hidden = true; frame.removeAttribute("src");
+    history.replaceState(null, "", location.pathname + location.search);   // back to Home: clear the remembered view
     content.hidden = false; title.textContent = homeTitle; mark(null);
   }
   // show a ticket page inside the iframe and change the title at the top
   function open(href) {
     const q = new URL(href, location.href).searchParams;
     const link = [...subLinks()].find((x) => x.getAttribute("href") === href);
-    title.textContent = link ? link.textContent : q.get("view") === "new" ? "New Ticket" : "Tickets";
+    title.textContent = link ? link.textContent : q.get("view") === "new" ? "New Ticket" : q.get("view") === "pending" ? "Pending Tickets" : "Tickets";
     content.hidden = true; frame.hidden = false;
+    // keep the frame invisible until the new page has loaded, so the browser never paints a white empty frame in dark mode
+    const reveal = () => { frame.style.visibility = ""; };
+    frame.style.visibility = "hidden";
+    frame.onload = reveal;
+    setTimeout(reveal, 4000);   // safety: show it anyway if the load event never comes
     frame.src = href + (href.includes("?") ? "&" : "?") + "embed=1";
+    history.replaceState(null, "", "#" + href);   // remember which view is open, so a refresh comes back to it
     mark(link || null);
     if (!link && home) home.classList.remove("active");
   }
@@ -286,7 +304,10 @@ function initInPlaceNav() {
     if (a === home) { e.preventDefault(); showHome(); return; }
     if (a.classList.contains("nav-parent") || !href.startsWith("TIcket_Q.html")) return;
     e.preventDefault(); open(href);
-  });
+    });
+    // after a refresh, open the view that was open before (it is saved in the address after the #)
+    const saved = decodeURIComponent(location.hash.slice(1));
+    if (saved.startsWith("TIcket_Q.html")) open(saved);
 }
 
 // ---------- Possible incidents (GET /incidents, agents and admins) ----------

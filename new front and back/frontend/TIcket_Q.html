@@ -10,6 +10,9 @@
   <!-- theme.css has the colors (variables) and dash.css has the layout for the app pages -->
   <link rel="stylesheet" href="theme.css">
   <link rel="stylesheet" href="dash.css">
+  <link rel="stylesheet" href="dark.css">
+  <script>(function(){try{var t=localStorage.getItem("wr_theme")||"light";var d=t==="dark"||(t==="system"&&matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.setAttribute("data-theme",d?"dark":"light")}catch(e){}})()</script>
+  <script>if(new URLSearchParams(location.search).get("embed")){document.documentElement.classList.add("embed");document.write('<base target="_top">')}</script>
 </head>
 <body>
   <!-- Left sidebar: logo, menu links and the logged in user. app.js fills in the name and role and hides the links the user shouldn't see. -->
@@ -62,7 +65,7 @@
     <div class="content">
 
       <!-- The new ticket form. It stays hidden (hidden) unless the page is opened with ?view=new -->
-      <div class="ticket-grid with-similar" id="new-form" hidden>
+      <div class="ticket-grid" id="new-form" hidden>
         <!-- Left: the form (title, category, priority, description) -->
         <div class="ticket-section">
           <h3>New Ticket</h3>
@@ -101,15 +104,6 @@
               <button id="clear-btn" class="btn-light" type="button">Clear</button>
             </div>
           </form>
-        </div>
-
-        <!-- Right: similar tickets that were already solved (POST /similar-tickets) -->
-        <div class="ticket-section ai-panel">
-          <h3>Similar tickets already solved</h3>
-          <div class="section-sub">Suggestions from past resolved tickets</div>
-          <div id="similar" class="placeholder">
-            Start typing a title and tickets that look similar will appear here.
-          </div>
         </div>
       </div>
 
@@ -155,6 +149,7 @@
       new:      { title: "New Ticket",       head: "Your recent tickets", sub: "Tickets you created" },
       mine:     { title: "My Tickets",       head: "My Tickets",          sub: "Tickets you created" },
       open:     { title: "Open Tickets",     head: "Open Tickets",        sub: "Waiting for IT" },
+      pending:  { title: "Pending Tickets",  head: "Pending Tickets",     sub: "Open or in progress" },
       progress: { title: "In Progress",      head: "In Progress",         sub: "IT is working on these" },
       done:     { title: "Resolved Tickets", head: "Resolved Tickets",    sub: "Resolved or closed" },
       high:     { title: "High Priority",    head: "High Priority",       sub: "Marked High priority" },
@@ -176,6 +171,7 @@
     // true if this ticket belongs in the current view
     function inView(t) {
       if (view === "mine" || view === "new") return isMine(t);
+      if (view === "pending") return statusGroup(t.status) !== "done";
       if (view === "open" || view === "progress" || view === "done") return statusGroup(t.status) === view;
       if (view === "high") return t.priority === "High";
       if (view === "type") return (t.category || "").toLowerCase() === typeName.toLowerCase();
@@ -194,7 +190,7 @@
     // The status tabs and the Status filter only make sense on views that are not already a status view
     // the status tabs follow this list
     const STATUSES = ["Open", "In Progress", "Resolved", "Closed"];
-    const statusView = view === "open" || view === "progress" || view === "done";
+    const statusView = view === "open" || view === "progress" || view === "done" || view === "pending";
     function renderHistory() {
       // q is what was typed in the search box, pr and st are the priority and status filters, days is the date filter
       const q = $("search").value.trim().toLowerCase();
@@ -278,30 +274,7 @@
       }
     });
 
-    // Live "similar tickets" while typing (waits 700 ms after the last keystroke)
-    // simTimer is used so we don't ask the backend after every single letter. It waits until the person stops typing.
-    let simTimer = null;
-    function lookForSimilar() {
-      clearTimeout(simTimer);
-      simTimer = setTimeout(async () => {
-        const title = $("t-title").value.trim();
-        const box = $("similar");
-        // wait until the title has at least 4 characters
-        if (title.length < 4) { box.textContent = "Start typing a title and tickets that look similar will appear here."; return; }
-        try {
-          const list = await api("/similar-tickets", { method: "POST",
-            body: JSON.stringify({ title, ticket_desc: $("t-desc").value || null }) });
-          // show each similar ticket as a link with its status and how similar it is (as a %)
-          box.innerHTML = list.length
-            ? list.map((d) => '<div class="sim-item"><a class="row-link" href="ticket.html?id=' + encodeURIComponent(d.ticket_id) + '">' + esc(d.title) +
-                "</a><br><small>" + esc(d.status) + " · " + Math.round(d.similarity * 100) + "% similar</small></div>").join("")
-            : "No similar tickets found.";
-        } catch (e) { box.textContent = ""; }
-      }, 700);
-    }
-    // check for similar tickets every time the title or description changes
-    $("t-title").addEventListener("input", lookForSimilar);
-    $("t-desc").addEventListener("input", lookForSimilar);
+    
 
     $("clear-btn").onclick = () => { $("ticket-form").reset(); $("form-msg").hidden = true; };
     $("search").addEventListener("input", renderHistory);
