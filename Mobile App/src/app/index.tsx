@@ -8,6 +8,9 @@ const categories = [
   { category_id: 3, category_name: "Cyber Incident", category_desc: "Security Issues" },
 ];
 
+
+// Backend URL for API requests.
+
 const BACKEND_URL = "http://192.168.1.18:8000";
 //const BACKEND_URL = "http://100.65.41.67:8000";
 
@@ -117,7 +120,7 @@ function formatDate(value) {
 // Theme object that defines the accent color used throughout the app. Can be changed to quickly update the accent color in the app.
 const theme = {
   colors: {
-    accent: "#3b82f6",
+    accent: "#1b4038",
   },
 };
 
@@ -194,6 +197,36 @@ export default function App() {
       loadComments(selectedTicket.ticket_id, token); // Reload comments for the ticket.
     } catch (error) {
       console.error("Error sending reply:", error);
+    }
+  };
+
+  const updateStatus = async (newStatus) => {
+    try {
+      const res = await fetch(`${BACKEND_URL}/tickets/${selectedTicket.ticket_id}/status`, {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ status: newStatus }),
+      });
+
+      if (res.status === 401) {
+        console.error("Unauthorized access. Please log in again.");
+        logout();
+        return;
+      }
+
+      if (!res.ok) {
+        console.error("Error updating status:", res.status);
+        return;
+      }
+
+      // Reload tickets to reflect the updated status.
+      setSelectedTicket({ ...selectedTicket, status: newStatus });
+      loadTickets(token);
+    } catch (error) {
+      console.error("Error updating status:", error);
     }
   };
 
@@ -308,10 +341,10 @@ export default function App() {
           <Text style={styles.LoginButtonText}>Continue</Text>
         </Pressable>
         {loginError && (
-          <Text style={styles.errorText}>Email or password is incorrect please try again</Text>
+          <Text style={styles.errorText}>Email or password is incorrect please try again...</Text>
         )}
         {sessionExpired && (
-          <Text style={styles.errorText}>Session expired, please log in again</Text>
+          <Text style={styles.errorText}>Session expired, please log in again...</Text>
         )}
       </View>
     );
@@ -339,6 +372,21 @@ export default function App() {
           <DetailRow label="Created by" value={selectedTicket.created_by} />
           <DetailRow label="Created" value={formatDate(selectedTicket.created)} />
         </View>
+
+        <View style={styles.card}>
+          <Text style={styles.sectionLabel}>Change Status</Text>
+          <View style={styles.sort}>
+            {["Open", "In Progress", "Closed"].map((s) => (
+              <Pressable
+              key={s}
+              style={[styles.sortButton, selectedTicket.status === s && styles.sortButtonActive]}
+              onPress={() => updateStatus(s)}
+              >
+                <Text style={[styles.sortButtonText, selectedTicket.status === s && styles.sortButtonTextActive]}>{s}</Text>
+              </Pressable>
+            ))}
+            </View>
+          </View>
 
         <View style={styles.card}>
           <Text style={styles.sectionLabel}>Description</Text>
@@ -417,7 +465,7 @@ export default function App() {
         <FlatList
           data={queueTickets}
           keyExtractor={(item) => String(item.ticket_id)}
-          ListEmptyComponent={<Text style={styles.cardDesc}>No tickets in this queue.</Text>}
+          ListEmptyComponent={<Text style={styles.cardDesc}>No tickets for this search...</Text>}
           renderItem={({ item }) => (
             <Pressable
               style={styles.card}
@@ -463,7 +511,7 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: "#0f172a", paddingTop: 60, paddingHorizontal: 16 },
   header: { fontSize: 28, fontWeight: "bold", marginBottom: 16, textAlign: "center", color: "#f1f5f9" },
   detailTitle: { fontSize: 24, fontWeight: "bold", color: "#f1f5f9", marginBottom: 16},
-  back: { fontSize: 16, color: theme.colors.accent, marginBottom: 12 },
+  back: { fontSize: 16, color: "#f1f5f9", marginBottom: 12 },
   row: { flexDirection: "row", justifyContent: "space-between", paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: "#334155" },
   detailLabel: { fontSize: 14, color: "#94a3b8" },
   detailValue: { fontSize: 14, fontWeight: "600", color: "#f1f5f9" },
