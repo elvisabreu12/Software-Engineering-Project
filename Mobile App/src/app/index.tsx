@@ -11,8 +11,8 @@ const categories = [
 
 // Backend URL for API requests.
 
-const BACKEND_URL = "http://192.168.1.18:8000";
-//const BACKEND_URL = "http://100.65.41.67:8000";
+//const BACKEND_URL = "http://192.168.1.18:8000";
+const BACKEND_URL = "http://100.65.41.67:8000";
 
 // Hardcoded tickets for demonstration purposes. In a real application, these would be fetched from a backend API.
 const tickets = [
@@ -146,6 +146,7 @@ export default function App() {
   const [loadingTickets, setLoadingTickets] = useState(false);
 
   // State variables for API data and authentication token.
+  const [accessLevel, setAccessLevel] = useState(null);
   const [apiCategories, setApiCategories] = useState([]);
   const [token, setToken] = useState(null);
   const [apiTickets, setApiTickets] = useState([]);
@@ -245,7 +246,7 @@ export default function App() {
       }
       const data = await res.json();
 
-      return data.access_token;
+      return data;
      
     } catch (error) {
       console.error("Error logging in:", error);
@@ -334,13 +335,16 @@ export default function App() {
         <Pressable
           style={styles.LoginButton}
           onPress={async () => {
-            const newToken = await loginBackend();
-            if(newToken){
-              setToken(newToken);
+            const result = await loginBackend();
+            if(result && result.access_level === 3){
+              setToken(result.access_token);
+              setAccessLevel(result.access_level);
               setIsLoggedIn(true);
               setLoginError(false);
               setSessionExpired(false);
-              loadTickets(newToken);
+              loadTickets(result.access_token);
+            } else if (result) {
+              setLoginError(true);
             }
           }}
         >
