@@ -143,6 +143,7 @@ export default function App() {
   const [loginError, setLoginError] = useState(false);
   const [replyText, setReplyText] = useState("");
   const [sessionExpired, setSessionExpired] = useState(false);
+  const [loadingTickets, setLoadingTickets] = useState(false);
 
   // State variables for API data and authentication token.
   const [apiCategories, setApiCategories] = useState([]);
@@ -257,6 +258,8 @@ export default function App() {
   const loadTickets = async (authToken) => {
     try {
       setTicketComments([]);
+      setLoadingTickets(true);
+
       const res = await fetch(`${BACKEND_URL}/tickets`, {
         headers: { Authorization: `Bearer ${authToken}` },
       });
@@ -275,7 +278,10 @@ export default function App() {
       setApiTickets(data);
     } catch (error) {
       console.error("Error fetching tickets:", error);
+    } finally {
+      setLoadingTickets(false);
     }
+
   };
 
   // Function to load comments for a specific ticket from the backend.
@@ -462,6 +468,10 @@ export default function App() {
           </Pressable>
         </View>
 
+        {loadingTickets && (
+          <Text style={styles.cardDesc}>Loading tickets...</Text>
+        )}
+
         <FlatList
           data={queueTickets}
           keyExtractor={(item) => String(item.ticket_id)}
@@ -478,6 +488,7 @@ export default function App() {
               <PriorityBadge label={item.priority} color={priorityColors[item.priority]} />
               <Text style={styles.cardDesc}>{item.status}</Text>
             </Pressable>
+            
           )}
         />
       </View>
