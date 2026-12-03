@@ -1,60 +1,9 @@
 import { useEffect, useState } from "react";
 import { FlatList, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
-// Hardcoded categories and tickets for demonstration purposes. In a real application, these would be fetched from a backend API.
-const categories = [
-  { category_id: 1, category_name: "Hardware", category_desc: "Hardware issues" },
-  { category_id: 2, category_name: "Software", category_desc: "Software issues" },
-  { category_id: 3, category_name: "Cyber Incident", category_desc: "Security Issues" },
-];
-
-
 // Backend URL for API requests.
-
 //const BACKEND_URL = "http://192.168.1.18:8000";
 const BACKEND_URL = "http://100.65.41.67:8000";
-
-// Hardcoded tickets for demonstration purposes. In a real application, these would be fetched from a backend API.
-const tickets = [
-  {
-    ticket_id: 1,
-    title: "Printer won't print",
-    category_id: 1,
-    priority: "Medium",
-    status: "Open",
-    assigned_to: "Unassigned",
-    created_by: "John Doe",
-    created: "October 20th 11:12am",
-    ticket_desc: "My printer will not print, others are not having this issue and I also cannot send a test page.",
-    comments: [
-      {comment_id: 1, user: "John Doe", comment_desc: "I tried restarting the printer and it didn't help.", date_created: "November 1st 2:15pm"}
-    ]
-  },
-  {
-    ticket_id: 2,
-    title: "External Email",
-    category_id: 3,
-    priority: "Low",
-    status: "Open",
-    assigned_to: "Unassigned",
-    created_by: "CEO",
-    created: "October 20th 12:12am",
-    ticket_desc: "I clicked on a link in an email earlier today and now my computer is locked and asking for money what is happening.",
-
-  },
-  {
-    ticket_id: 3,
-    title: "Computer won't turn on",
-    category_id: 1,
-    priority: "High",
-    status: "Open",
-    assigned_to: "Andrew Greaves",
-    created_by: "John Doe Jr",
-    created: "October 22th 1:12pm",
-    ticket_desc: "My computer will not turn on, the on light is white but nothing is on the screen",
-  },
-];
-
 
 // DetailRow component to display a label and its value in a row. Used in the ticket detail view to show ticket properties like priority, status, etc.
 function DetailRow({ label, value }) {
@@ -508,8 +457,8 @@ export default function App() {
         keyExtractor={(item) => String(item.category_id)}
         renderItem={({ item }) => (
           <Pressable style={styles.card} onPress={() => setSelectedQueue(item)}>
-            <Text style={styles.cardTitle}>{item.category_name}</Text>
-            <Text style={styles.cardDesc}>{item.category_desc}</Text>
+            <Text style={styles.queueTitle}>{item.category_name}</Text>
+            <Text style={styles.queueDesc}>{item.category_desc}</Text>
             <Text style={styles.count}>
               {apiTickets.filter((t) => t.category === item.category_name).length} tickets
             </Text>
@@ -545,6 +494,8 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 2 },
     elevation: 2,
   },
+  queueTitle: { fontSize: 18, fontWeight: "700", color: "#ffffff", letterSpacing: 0.3, textShadowColor: "#60a5fa", textShadowOffset: { width: 0, height: 0 }, textShadowRadius: 10 },
+  queueDesc: { fontSize: 12, fontWeight: "700", color: "#f1f5f9", backgroundColor: "#334155", paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, alignSelf: "flex-start", marginTop: 10, overflow: "hidden" },
   cardTitle: { fontSize: 18, fontWeight: "600", color: "#f1f5f9" },
   cardDesc: { fontSize: 14, color: "#f1f5f9", marginTop: 4 },
   count: { fontSize: 14, fontStyle: "italic", color: "#f1f5f9", marginTop: 4},
