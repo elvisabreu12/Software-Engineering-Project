@@ -2,8 +2,14 @@ import { useEffect, useState } from "react";
 import { FlatList, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
 // Backend URL for API requests.
-//const BACKEND_URL = "http://192.168.1.18:8000";
-const BACKEND_URL = "http://100.65.41.67:8000";
+const BACKEND_URL = "http://192.168.1.18:8000";
+//const BACKEND_URL = "http://100.65.41.67:8000";
+
+const categories = [
+  { category_id: 1, category_name: "Hardware", category_desc: "Hardware issues" },
+  { category_id: 2, category_name: "Software", category_desc: "Software issues" },
+  { category_id: 3, category_name: "Cyber Incident", category_desc: "Security Issues" },
+];
 
 // DetailRow component to display a label and its value in a row. Used in the ticket detail view to show ticket properties like priority, status, etc.
 function DetailRow({ label, value }) {
@@ -100,6 +106,7 @@ export default function App() {
   const [token, setToken] = useState(null);
   const [apiTickets, setApiTickets] = useState([]);
   const [ticketComments, setTicketComments] = useState([]); 
+  const [internalComments, setInternalComments] = useState([]);
 
   // Function to log out the user. Resets all relevant state variables and sets sessionExpired to true.
   const logout = () => {
@@ -176,6 +183,8 @@ export default function App() {
       // Reload tickets to reflect the updated status.
       setSelectedTicket({ ...selectedTicket, status: newStatus });
       loadTickets(token);
+      loadComments(selectedTicket.ticket_id, token);
+      loadInternalComments(selectedTicket.ticket_id, token);
     } catch (error) {
       console.error("Error updating status:", error);
     }
@@ -258,6 +267,28 @@ export default function App() {
     }
   };
 
+  const loadInternalComments = async (ticketId, authToken) => {
+    try {
+      const res = await fetch(`${BACKEND_URL}/tickets/${ticketId}/internal-comments`, {
+        headers: { Authorization: `Bearer ${authToken}` },
+      });
+
+      if (res.status === 401) {
+        console.error("Unauthorized access. Please log in again.");
+        logout();
+        return;
+      }
+      if (!res.ok) {
+        console.error("Error fetching internal comments:", res.status);
+        return;
+      }
+      const data = await res.json();
+      setInternalComments(data);
+    } catch (error) {
+      console.error("Error fetching internal comments:", error);
+    }
+  };
+
   // If the user is not logged in, show the login form.
   if(!isLoggedIn){
     return (
@@ -318,6 +349,7 @@ export default function App() {
           onPress={() => {
             setSelectedTicket(null);
             setTicketComments([]);
+            setInternalComments([]);
           }}
         > 
           <Text style={styles.back}>← Back</Text>
@@ -354,6 +386,14 @@ export default function App() {
 
         <View style={styles.card}>
           <Text style={styles.sectionLabel}>Comments</Text>
+          {internalComments.map((c) => (
+          <View key={`internal-${c.internal_comment_id}`} style={styles.internalRow}>              
+            <Text style={styles.internalLabel}>
+              Internal note · {c.user} · {formatDate(c.date_created)}
+              </Text>              
+              <Text style={styles.cardDesc}>{c.internal_comment_desc}</Text>
+            </View>
+          ))} 
           {ticketComments.map((c) => (
             <View key={c.comment_id} style={styles.commentRow}>
               <Text style={styles.commentUser}>{c.user} · {c.date_created} </Text>
@@ -435,6 +475,7 @@ export default function App() {
               onPress={() => {
                 setSelectedTicket(item);
                 loadComments(item.ticket_id, token);
+                loadInternalComments(item.ticket_id, token);
               }}
             > 
               <Text style={styles.cardTitle}>{item.title}</Text>
@@ -503,6 +544,8 @@ const styles = StyleSheet.create({
   errorText: { fontSize: 14, color: "#dc2626", marginTop: 12, textAlign: "center"},
   commentRow: {paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: "#334155"},
   commentUser: {fontSize: 12, fontWeight: "600", color: "#94a3b8", marginBottom: 2}, 
+  internalRow: {paddingVertical: 8, paddingHorizontal: 10, marginVertical: 4, borderRadius: 8, backgroundColor: "#422006", borderWidth: 1, borderColor: "#f59e0b"},
+  internalLabel: {fontSize: 12, fontWeight: "700", color: "#fde68a", marginBottom: 2},
   sendButton: { backgroundColor: theme.colors.accent, paddingVertical: 10, borderRadius: 10, alignItems: "center", marginTop: 8},
   sendText: { color: "white", fontWeight: "600", fontSize: 14},
   LoginButton: { backgroundColor: theme.colors.accent, paddingVertical: 14, borderRadius: 10, alignItems: "center", marginTop: 8},
