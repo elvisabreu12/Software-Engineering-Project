@@ -414,7 +414,7 @@ export default function App() {
           ))} 
           {ticketComments.map((c) => (
             <View key={c.comment_id} style={styles.commentRow}>
-              <Text style={styles.commentUser}>{c.user} · {c.date_created} </Text>
+              <Text style={styles.commentUser}>{c.user} · {formatDate(c.date_created)} </Text>
               <Text style={styles.cardDesc}>{c.comment_desc}</Text>
             </View>
           ))}
