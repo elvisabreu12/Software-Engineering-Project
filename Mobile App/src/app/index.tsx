@@ -2,8 +2,8 @@ import { useEffect, useState } from "react";
 import { FlatList, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
 // Backend URL for API requests.
-const BACKEND_URL = "http://192.168.1.18:8000";
-//const BACKEND_URL = "http://100.65.41.67:8000";
+//const BACKEND_URL = "http://192.168.1.18:8000";
+const BACKEND_URL = "http://100.65.41.67:8000";
 
 const categories = [
   { category_id: 1, category_name: "Hardware", category_desc: "Hardware issues" },
@@ -107,6 +107,7 @@ export default function App() {
   const [apiTickets, setApiTickets] = useState([]);
   const [ticketComments, setTicketComments] = useState([]); 
   const [internalComments, setInternalComments] = useState([]);
+  const [isInternal, setIsInternal] = useState(false);
 
   // Function to log out the user. Resets all relevant state variables and sets sessionExpired to true.
   const logout = () => {
@@ -131,8 +132,8 @@ export default function App() {
   const sendReply = async () => {
     if (replyText.trim() === "") return; // Do not send empty replies.
     try {
-      const res = await fetch(`${BACKEND_URL}/tickets/${selectedTicket.ticket_id}/comments`, {
-        method: "POST",
+      const endpoint = isInternal ? "/internal-comments" : "/comments";
+      const res = await fetch(`${BACKEND_URL}/tickets/${selectedTicket.ticket_id}${endpoint}`, {        method: "POST",
         headers: {
           "Content-Type": "application/json",
           Authorization: `Bearer ${token}`,
@@ -153,6 +154,7 @@ export default function App() {
 
       setReplyText(""); // Clear the reply input field.
       loadComments(selectedTicket.ticket_id, token); // Reload comments for the ticket.
+      loadInternalComments(selectedTicket.ticket_id, token); // Reload internal comments for the ticket.
     } catch (error) {
       console.error("Error sending reply:", error);
     }
@@ -386,6 +388,22 @@ export default function App() {
 
         <View style={styles.card}>
           <Text style={styles.sectionLabel}>Comments</Text>
+
+          <View style={styles.sort}>
+            <Pressable
+              style={[styles.sortButton, !isInternal && styles.sortButtonActive]}
+              onPress={() => setIsInternal(false)}
+            >
+              <Text style={[styles.sortButtonText, !isInternal && styles.sortButtonTextActive]}>Public</Text>
+            </Pressable>
+            <Pressable
+              style={[styles.sortButton, isInternal && styles.sortButtonActive]}
+              onPress={() => setIsInternal(true)}
+            >
+              <Text style={[styles.sortButtonText, isInternal && styles.sortButtonTextActive]}>Internal</Text>
+            </Pressable>
+          </View>
+
           {internalComments.map((c) => (
           <View key={`internal-${c.internal_comment_id}`} style={styles.internalRow}>              
             <Text style={styles.internalLabel}>
