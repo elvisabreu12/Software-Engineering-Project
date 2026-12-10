@@ -1,57 +1,15 @@
 import { useEffect, useState } from "react";
 import { FlatList, KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
-// Hardcoded categories and tickets for demonstration purposes. In a real application, these would be fetched from a backend API.
+// Backend URL for API requests.
+//const BACKEND_URL = "http://192.168.1.18:8000";
+const BACKEND_URL = "http://100.65.41.67:8000";
+
 const categories = [
   { category_id: 1, category_name: "Hardware", category_desc: "Hardware issues" },
   { category_id: 2, category_name: "Software", category_desc: "Software issues" },
   { category_id: 3, category_name: "Cyber Incident", category_desc: "Security Issues" },
 ];
-
-const BACKEND_URL = "http://192.168.1.18:8000";
-//const BACKEND_URL = "http://100.65.41.67:8000";
-
-// Hardcoded tickets for demonstration purposes. In a real application, these would be fetched from a backend API.
-const tickets = [
-  {
-    ticket_id: 1,
-    title: "Printer won't print",
-    category_id: 1,
-    priority: "Medium",
-    status: "Open",
-    assigned_to: "Unassigned",
-    created_by: "John Doe",
-    created: "October 20th 11:12am",
-    ticket_desc: "My printer will not print, others are not having this issue and I also cannot send a test page.",
-    comments: [
-      {comment_id: 1, user: "John Doe", comment_desc: "I tried restarting the printer and it didn't help.", date_created: "November 1st 2:15pm"}
-    ]
-  },
-  {
-    ticket_id: 2,
-    title: "External Email",
-    category_id: 3,
-    priority: "Low",
-    status: "Open",
-    assigned_to: "Unassigned",
-    created_by: "CEO",
-    created: "October 20th 12:12am",
-    ticket_desc: "I clicked on a link in an email earlier today and now my computer is locked and asking for money what is happening.",
-
-  },
-  {
-    ticket_id: 3,
-    title: "Computer won't turn on",
-    category_id: 1,
-    priority: "High",
-    status: "Open",
-    assigned_to: "Andrew Greaves",
-    created_by: "John Doe Jr",
-    created: "October 22th 1:12pm",
-    ticket_desc: "My computer will not turn on, the on light is white but nothing is on the screen",
-  },
-];
-
 
 // DetailRow component to display a label and its value in a row. Used in the ticket detail view to show ticket properties like priority, status, etc.
 function DetailRow({ label, value }) {
@@ -117,7 +75,7 @@ function formatDate(value) {
 // Theme object that defines the accent color used throughout the app. Can be changed to quickly update the accent color in the app.
 const theme = {
   colors: {
-    accent: "#3b82f6",
+    accent: "#1b4038",
   },
 };
 
@@ -140,12 +98,16 @@ export default function App() {
   const [loginError, setLoginError] = useState(false);
   const [replyText, setReplyText] = useState("");
   const [sessionExpired, setSessionExpired] = useState(false);
+  const [loadingTickets, setLoadingTickets] = useState(false);
 
   // State variables for API data and authentication token.
+  const [accessLevel, setAccessLevel] = useState(null);
   const [apiCategories, setApiCategories] = useState([]);
   const [token, setToken] = useState(null);
   const [apiTickets, setApiTickets] = useState([]);
   const [ticketComments, setTicketComments] = useState([]); 
+  const [internalComments, setInternalComments] = useState([]);
+  const [isInternal, setIsInternal] = useState(false);
 
   // Function to log out the user. Resets all relevant state variables and sets sessionExpired to true.
   const logout = () => {
@@ -170,8 +132,8 @@ export default function App() {
   const sendReply = async () => {
     if (replyText.trim() === "") return; // Do not send empty replies.
     try {
-      const res = await fetch(`${BACKEND_URL}/tickets/${selectedTicket.ticket_id}/comments`, {
-        method: "POST",
+      const endpoint = isInternal ? "/internal-comments" : "/comments";
+      const res = await fetch(`${BACKEND_URL}/tickets/${selectedTicket.ticket_id}${endpoint}`, {        method: "POST",
         headers: {
           "Content-Type": "application/json",
           Authorization: `Bearer ${token}`,
@@ -192,8 +154,41 @@ export default function App() {
 
       setReplyText(""); // Clear the reply input field.
       loadComments(selectedTicket.ticket_id, token); // Reload comments for the ticket.
+      loadInternalComments(selectedTicket.ticket_id, token); // Reload internal comments for the ticket.
     } catch (error) {
       console.error("Error sending reply:", error);
+    }
+  };
+
+  const updateStatus = async (newStatus) => {
+    try {
+      const res = await fetch(`${BACKEND_URL}/tickets/${selectedTicket.ticket_id}/status`, {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ status: newStatus }),
+      });
+
+      if (res.status === 401) {
+        console.error("Unauthorized access. Please log in again.");
+        logout();
+        return;
+      }
+
+      if (!res.ok) {
+        console.error("Error updating status:", res.status);
+        return;
+      }
+
+      // Reload tickets to reflect the updated status.
+      setSelectedTicket({ ...selectedTicket, status: newStatus });
+      loadTickets(token);
+      loadComments(selectedTicket.ticket_id, token);
+      loadInternalComments(selectedTicket.ticket_id, token);
+    } catch (error) {
+      console.error("Error updating status:", error);
     }
   };
 
@@ -211,7 +206,7 @@ export default function App() {
       }
       const data = await res.json();
 
-      return data.access_token;
+      return data;
      
     } catch (error) {
       console.error("Error logging in:", error);
@@ -224,6 +219,8 @@ export default function App() {
   const loadTickets = async (authToken) => {
     try {
       setTicketComments([]);
+      setLoadingTickets(true);
+
       const res = await fetch(`${BACKEND_URL}/tickets`, {
         headers: { Authorization: `Bearer ${authToken}` },
       });
@@ -242,7 +239,10 @@ export default function App() {
       setApiTickets(data);
     } catch (error) {
       console.error("Error fetching tickets:", error);
+    } finally {
+      setLoadingTickets(false);
     }
+
   };
 
   // Function to load comments for a specific ticket from the backend.
@@ -266,6 +266,28 @@ export default function App() {
       setTicketComments(data);
     } catch (error) {
       console.error("Error fetching comments:", error);
+    }
+  };
+
+  const loadInternalComments = async (ticketId, authToken) => {
+    try {
+      const res = await fetch(`${BACKEND_URL}/tickets/${ticketId}/internal-comments`, {
+        headers: { Authorization: `Bearer ${authToken}` },
+      });
+
+      if (res.status === 401) {
+        console.error("Unauthorized access. Please log in again.");
+        logout();
+        return;
+      }
+      if (!res.ok) {
+        console.error("Error fetching internal comments:", res.status);
+        return;
+      }
+      const data = await res.json();
+      setInternalComments(data);
+    } catch (error) {
+      console.error("Error fetching internal comments:", error);
     }
   };
 
@@ -295,23 +317,26 @@ export default function App() {
         <Pressable
           style={styles.LoginButton}
           onPress={async () => {
-            const newToken = await loginBackend();
-            if(newToken){
-              setToken(newToken);
+            const result = await loginBackend();
+            if(result && result.access_level === 3){
+              setToken(result.access_token);
+              setAccessLevel(result.access_level);
               setIsLoggedIn(true);
               setLoginError(false);
               setSessionExpired(false);
-              loadTickets(newToken);
+              loadTickets(result.access_token);
+            } else if (result) {
+              setLoginError(true);
             }
           }}
         >
           <Text style={styles.LoginButtonText}>Continue</Text>
         </Pressable>
         {loginError && (
-          <Text style={styles.errorText}>Email or password is incorrect please try again</Text>
+          <Text style={styles.errorText}>Email or password is incorrect please try again...</Text>
         )}
         {sessionExpired && (
-          <Text style={styles.errorText}>Session expired, please log in again</Text>
+          <Text style={styles.errorText}>Session expired, please log in again...</Text>
         )}
       </View>
     );
@@ -326,6 +351,7 @@ export default function App() {
           onPress={() => {
             setSelectedTicket(null);
             setTicketComments([]);
+            setInternalComments([]);
           }}
         > 
           <Text style={styles.back}>← Back</Text>
@@ -341,15 +367,54 @@ export default function App() {
         </View>
 
         <View style={styles.card}>
+          <Text style={styles.sectionLabel}>Change Status</Text>
+          <View style={styles.sort}>
+            {["Open", "In Progress", "Closed"].map((s) => (
+              <Pressable
+              key={s}
+              style={[styles.sortButton, selectedTicket.status === s && styles.sortButtonActive]}
+              onPress={() => updateStatus(s)}
+              >
+                <Text style={[styles.sortButtonText, selectedTicket.status === s && styles.sortButtonTextActive]}>{s}</Text>
+              </Pressable>
+            ))}
+            </View>
+          </View>
+
+        <View style={styles.card}>
           <Text style={styles.sectionLabel}>Description</Text>
           <Text style={styles.cardDesc}>{selectedTicket.description}</Text>
         </View>
 
         <View style={styles.card}>
           <Text style={styles.sectionLabel}>Comments</Text>
+
+          <View style={styles.sort}>
+            <Pressable
+              style={[styles.sortButton, !isInternal && styles.sortButtonActive]}
+              onPress={() => setIsInternal(false)}
+            >
+              <Text style={[styles.sortButtonText, !isInternal && styles.sortButtonTextActive]}>Public</Text>
+            </Pressable>
+            <Pressable
+              style={[styles.sortButton, isInternal && styles.sortButtonActive]}
+              onPress={() => setIsInternal(true)}
+            >
+              <Text style={[styles.sortButtonText, isInternal && styles.sortButtonTextActive]}>Internal</Text>
+            </Pressable>
+          </View>
+
+          {internalComments.map((c) => (
+          <View key={`internal-${c.internal_comment_id}`} style={styles.internalRow}>              
+            <Text style={styles.internalLabel}>
+              Internal note · {c.user} · {formatDate(c.date_created)}
+              </Text>              
+              <Text style={styles.cardDesc}>{c.internal_comment_desc}</Text>
+            </View>
+          ))} 
           {ticketComments.map((c) => (
             <View key={c.comment_id} style={styles.commentRow}>
-              <Text style={styles.commentUser}>{c.user} · {c.date_created} </Text>
+              <Text style={styles.commentUser}>{c.user} · {formatDate(c.date_created)} </Text>
               <Text style={styles.cardDesc}>{c.comment_desc}</Text>
             </View>
           ))}
@@ -414,22 +479,28 @@ export default function App() {
           </Pressable>
         </View>
 
+        {loadingTickets && (
+          <Text style={styles.cardDesc}>Loading tickets...</Text>
+        )}
+
         <FlatList
           data={queueTickets}
           keyExtractor={(item) => String(item.ticket_id)}
-          ListEmptyComponent={<Text style={styles.cardDesc}>No tickets in this queue.</Text>}
+          ListEmptyComponent={<Text style={styles.cardDesc}>No tickets for this search...</Text>}
           renderItem={({ item }) => (
             <Pressable
               style={styles.card}
               onPress={() => {
                 setSelectedTicket(item);
                 loadComments(item.ticket_id, token);
+                loadInternalComments(item.ticket_id, token);
               }}
             > 
               <Text style={styles.cardTitle}>{item.title}</Text>
               <PriorityBadge label={item.priority} color={priorityColors[item.priority]} />
               <Text style={styles.cardDesc}>{item.status}</Text>
             </Pressable>
+            
           )}
         />
       </View>
@@ -445,8 +516,8 @@ export default function App() {
         keyExtractor={(item) => String(item.category_id)}
         renderItem={({ item }) => (
           <Pressable style={styles.card} onPress={() => setSelectedQueue(item)}>
-            <Text style={styles.cardTitle}>{item.category_name}</Text>
-            <Text style={styles.cardDesc}>{item.category_desc}</Text>
+            <Text style={styles.queueTitle}>{item.category_name}</Text>
+            <Text style={styles.queueDesc}>{item.category_desc}</Text>
             <Text style={styles.count}>
               {apiTickets.filter((t) => t.category === item.category_name).length} tickets
             </Text>
@@ -463,7 +534,7 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: "#0f172a", paddingTop: 60, paddingHorizontal: 16 },
   header: { fontSize: 28, fontWeight: "bold", marginBottom: 16, textAlign: "center", color: "#f1f5f9" },
   detailTitle: { fontSize: 24, fontWeight: "bold", color: "#f1f5f9", marginBottom: 16},
-  back: { fontSize: 16, color: theme.colors.accent, marginBottom: 12 },
+  back: { fontSize: 16, color: "#f1f5f9", marginBottom: 12 },
   row: { flexDirection: "row", justifyContent: "space-between", paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: "#334155" },
   detailLabel: { fontSize: 14, color: "#94a3b8" },
   detailValue: { fontSize: 14, fontWeight: "600", color: "#f1f5f9" },
@@ -482,6 +553,8 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 2 },
     elevation: 2,
   },
+  queueTitle: { fontSize: 18, fontWeight: "700", color: "#ffffff", letterSpacing: 0.3, textShadowColor: "#60a5fa", textShadowOffset: { width: 0, height: 0 }, textShadowRadius: 10 },
+  queueDesc: { fontSize: 12, fontWeight: "700", color: "#f1f5f9", backgroundColor: "#334155", paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, alignSelf: "flex-start", marginTop: 10, overflow: "hidden" },
   cardTitle: { fontSize: 18, fontWeight: "600", color: "#f1f5f9" },
   cardDesc: { fontSize: 14, color: "#f1f5f9", marginTop: 4 },
   count: { fontSize: 14, fontStyle: "italic", color: "#f1f5f9", marginTop: 4},
@@ -489,6 +562,8 @@ const styles = StyleSheet.create({
   errorText: { fontSize: 14, color: "#dc2626", marginTop: 12, textAlign: "center"},
   commentRow: {paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: "#334155"},
   commentUser: {fontSize: 12, fontWeight: "600", color: "#94a3b8", marginBottom: 2}, 
+  internalRow: {paddingVertical: 8, paddingHorizontal: 10, marginVertical: 4, borderRadius: 8, backgroundColor: "#422006", borderWidth: 1, borderColor: "#f59e0b"},
+  internalLabel: {fontSize: 12, fontWeight: "700", color: "#fde68a", marginBottom: 2},
   sendButton: { backgroundColor: theme.colors.accent, paddingVertical: 10, borderRadius: 10, alignItems: "center", marginTop: 8},
   sendText: { color: "white", fontWeight: "600", fontSize: 14},
   LoginButton: { backgroundColor: theme.colors.accent, paddingVertical: 14, borderRadius: 10, alignItems: "center", marginTop: 8},
